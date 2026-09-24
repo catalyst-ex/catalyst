@@ -147,7 +147,7 @@ defmodule Catalyst.CLI.PluginRuntime do
     {_output, status} =
       System.cmd(mix, args,
         cd: runtime_dir,
-        env: [{"MIX_ENV", "prod"}],
+        env: [{"MIX_ENV", "dev"}],
         into: Elixir.IO.stream(:stdio, :line),
         stderr_to_stdout: true
       )
