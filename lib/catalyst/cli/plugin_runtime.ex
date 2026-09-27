@@ -10,7 +10,7 @@ defmodule Catalyst.CLI.PluginRuntime do
     @moduledoc false
 
     @enforce_keys [:package, :requirement]
-    defstruct [:package, :requirement]
+    defstruct [:package, :requirement, :source]
   end
 
   def dependencies(plugin_specs, opts \\ []) when is_list(plugin_specs) do
@@ -58,7 +58,12 @@ defmodule Catalyst.CLI.PluginRuntime do
     case Registry.resolve_module(module, opts) do
       {:ok, %{package: package, requirement: requirement}} when is_binary(package) ->
         validate_package!(package)
-        %Dependency{package: package, requirement: requirement || ">= 0.0.0"}
+
+        %Dependency{
+          package: package,
+          requirement: requirement || ">= 0.0.0",
+          source: Registry.package_source(package, opts)
+        }
 
       {:error, reason} ->
         Mix.raise("Could not resolve plugin module #{inspect(module)}: #{inspect(reason)}")
@@ -85,9 +90,7 @@ defmodule Catalyst.CLI.PluginRuntime do
     deps =
       [%Dependency{package: "catalyst", requirement: @catalyst_version} | dependencies]
       |> Enum.uniq_by(& &1.package)
-      |> Enum.map_join(",\n        ", fn dependency ->
-        inspect({String.to_atom(dependency.package), dependency.requirement})
-      end)
+      |> Enum.map_join(",\n        ", &inspect(dependency_spec(&1)))
 
     """
     defmodule Catalyst.Runtime.MixProject do
@@ -157,8 +160,22 @@ defmodule Catalyst.CLI.PluginRuntime do
     end
   end
 
+  defp dependency_spec(%Dependency{package: package, source: nil, requirement: requirement}) do
+    {String.to_atom(package), requirement}
+  end
+
+  defp dependency_spec(%Dependency{package: package, source: source}) do
+    {String.to_atom(package), source}
+  end
+
   defp dependency_summary(dependencies) do
     dependencies
-    |> Enum.map_join(", ", &"#{&1.package} #{&1.requirement}")
+    |> Enum.map_join(", ", fn
+      %Dependency{package: package, source: nil, requirement: requirement} ->
+        "#{package} #{requirement}"
+
+      %Dependency{package: package, source: source} ->
+        "#{package} #{inspect(source)}"
+    end)
   end
 end

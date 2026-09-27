@@ -38,4 +38,19 @@ defmodule Catalyst.CLI.PluginRuntimeTest do
   test "does not fetch packages for custom plugins already loaded by the config" do
     assert PluginRuntime.dependencies([CustomPlugin], registries: []) == []
   end
+
+  test "uses a configured local package source instead of its registry requirement" do
+    package_path = Path.join(System.tmp_dir!(), "catalyst-plugins-local")
+
+    assert PluginRuntime.dependencies([Catalyst.Plugins.Credo],
+             registries: [@registry],
+             sources: [catalyst_plugins: [path: package_path]]
+           ) == [
+             %PluginRuntime.Dependency{
+               package: "catalyst_plugins",
+               requirement: "1.0.0-beta.0",
+               source: [path: package_path]
+             }
+           ]
+  end
 end

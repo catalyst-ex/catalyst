@@ -148,6 +148,28 @@ defmodule Catalyst.RegistryTest do
     end)
   end
 
+  test "loads package sources and expands paths relative to the config file" do
+    tmp_dir = Path.join(System.tmp_dir!(), "catalyst-sources-#{System.unique_integer()}")
+
+    File.mkdir_p!(tmp_dir)
+
+    File.write!(Path.join(tmp_dir, ".catalyst.exs"), """
+    [
+      registries: [],
+      sources: [
+        catalyst_plugins: [path: "packages/catalyst-plugins"]
+      ]
+    ]
+    """)
+
+    on_exit(fn -> File.rm_rf(tmp_dir) end)
+
+    File.cd!(tmp_dir, fn ->
+      expected_path = Path.join(File.cwd!(), "packages/catalyst-plugins")
+      assert Registry.package_source("catalyst_plugins") == [path: expected_path]
+    end)
+  end
+
   test "returns not found for unknown plugin names" do
     assert {:error, {:not_found, "unknown"}} =
              Registry.resolve("unknown",

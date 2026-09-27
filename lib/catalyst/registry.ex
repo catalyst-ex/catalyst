@@ -20,6 +20,16 @@ defmodule Catalyst.Registry do
 
   def default_registry_url, do: @default_registry_url
 
+  def package_source(package, opts \\ []) when is_binary(package) do
+    sources =
+      case Keyword.fetch(opts, :sources) do
+        {:ok, sources} -> normalize_package_sources(sources, File.cwd!())
+        :error -> configured_package_sources()
+      end
+
+    Map.get(sources, package)
+  end
+
   def resolve(name, opts \\ []) when is_binary(name) do
     normalized = normalize_name(name)
 
@@ -123,6 +133,43 @@ defmodule Catalyst.Registry do
     |> case do
       {true, sources} -> {:ok, sources}
       {false, []} -> :error
+    end
+  end
+
+  defp configured_package_sources do
+    [Path.expand("~/.catalyst/config.exs"), Path.expand(".catalyst.exs")]
+    |> Enum.reduce(%{}, fn path, sources ->
+      if File.exists?(path) do
+        configured_sources =
+          path
+          |> Code.eval_file()
+          |> elem(0)
+          |> Keyword.get(:sources, [])
+          |> normalize_package_sources(Path.dirname(path))
+
+        Map.merge(sources, configured_sources)
+      else
+        sources
+      end
+    end)
+  end
+
+  defp normalize_package_sources(sources, base_path) when is_map(sources) do
+    sources
+    |> Map.to_list()
+    |> normalize_package_sources(base_path)
+  end
+
+  defp normalize_package_sources(sources, base_path) when is_list(sources) do
+    Map.new(sources, fn {package, source_opts} ->
+      {to_string(package), normalize_source_opts(source_opts, base_path)}
+    end)
+  end
+
+  defp normalize_source_opts(source_opts, base_path) when is_list(source_opts) do
+    case Keyword.fetch(source_opts, :path) do
+      {:ok, path} -> Keyword.put(source_opts, :path, Path.expand(path, base_path))
+      :error -> source_opts
     end
   end
 
