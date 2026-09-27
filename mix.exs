@@ -36,6 +36,11 @@ defmodule Catalyst.MixProject do
     [extra_applications: [:logger]]
   end
 
+  # CLI and Mix Tasks
+  def cli do
+    [preferred_envs: [{:"local.install", :prod}]]
+  end
+
   # Dependencies
   defp deps do
     [
@@ -50,7 +55,12 @@ defmodule Catalyst.MixProject do
   # Mix Aliases
   defp aliases do
     [
-      quality: ["format", "credo", "sobelow --exit low"]
+      {:quality, ["format", "credo", "sobelow --exit low"]},
+      {:"local.install",
+       [
+         "archive.build",
+         "archive.install #{@app}-#{@version}.ez --force"
+       ]}
     ]
   end
 
