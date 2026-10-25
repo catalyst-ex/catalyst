@@ -16,6 +16,10 @@ defmodule Catalyst.ErrorMessages do
   def message(:invalid_mode, %{allowed_modes: allowed_modes}),
     do: "Config Error: mode must be one of #{inspect(allowed_modes)}"
 
+  def message(:unsupported_mode, %{plugin: plugin, mode: mode, allowed_modes: allowed_modes}) do
+    "#{inspect(plugin)} only supports #{format_modes(allowed_modes)}, got: #{inspect(mode)}"
+  end
+
   def message(:missing_app_path, _), do: "Config Error: app.path is missing"
   def message(:missing_app_name, _), do: "Config Error: app.name is missing"
   def message(:missing_app_module, _), do: "Config Error: app.module is missing"
@@ -99,4 +103,7 @@ defmodule Catalyst.ErrorMessages do
   end
 
   def message(reason, _context), do: "Catalyst error (#{inspect(reason)})"
+
+  defp format_modes([mode]), do: "mode #{inspect(mode)}"
+  defp format_modes(modes), do: "one of #{inspect(modes)}"
 end
