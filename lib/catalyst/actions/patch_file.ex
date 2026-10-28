@@ -20,6 +20,9 @@ defmodule Catalyst.Actions.PatchFile do
         * `nil` (default) - the top level of the file
         * an atom - the body of the first `def`/`defp`/macro call found
           with that name
+        * a list of atoms - nested named calls, from outermost to innermost
+        * `{:keyword, function_name, key}` - replace or append `key` in the
+          keyword-list body of the named function
         * `{:assign, var_name}` - the value of the first `var_name = ...`
           assignment found anywhere in the file
         * a 1-arity function `zipper -> zipper | nil` - custom locator,
@@ -40,6 +43,12 @@ defmodule Catalyst.Actions.PatchFile do
 
       # Append into a list literal body
       run(target: :children, content: "MyApp.NewWorker", position: :end)
+
+      # Replace an existing project setting, or append it when missing
+      run(
+        target: {:keyword, :project, :version},
+        content: {:__block__, [], ["1.0.0"]}
+      )
 
       # Append into a variable assigned to a list, e.g. `children = [...]`
       # inside a multi-statement function body
@@ -72,7 +81,12 @@ defmodule Catalyst.Actions.PatchFile do
 
   @impl true
   def run(action, execution \\ Execution.new()) when is_list(action) do
-    path = Execution.resolve_path(execution, Keyword.get(action, :path))
+    path =
+      case Keyword.fetch(action, :path) do
+        {:ok, path} -> Execution.resolve_path(execution, path)
+        :error -> Execution.mix_file(execution)
+      end
+
     content = Keyword.fetch!(action, :content)
     position = Keyword.get(action, :position, :end)
     target = Keyword.get(action, :target)
@@ -131,6 +145,14 @@ defmodule Catalyst.Actions.PatchFile do
     case find_including_self(root_zipper, &target_match?(&1, target)) do
       nil -> nil
       call_zipper -> patch_call(call_zipper, node, position, action)
+    end
+  end
+
+  defp patch(root_zipper, {:keyword, target, key}, node, _position, _action)
+       when is_atom(target) and is_atom(key) do
+    case find_including_self(root_zipper, &target_match?(&1, target)) do
+      nil -> nil
+      call_zipper -> patch_call_keyword(call_zipper, key, node)
     end
   end
 
@@ -263,6 +285,42 @@ defmodule Catalyst.Actions.PatchFile do
 
       _ ->
         nil
+    end
+  end
+
+  defp patch_call_keyword(call_zipper, key, node) do
+    case Zipper.node(call_zipper) do
+      {tag, meta, args} when is_list(args) ->
+        case List.pop_at(args, -1) do
+          {kw, rest} when is_list(kw) ->
+            case kw_fetch(kw, :do) do
+              {:ok, body} ->
+                {kind, body_meta, entries} = unwrap_container(body)
+                new_body = rewrap_container(kind, body_meta, kw_upsert(entries, key, node))
+                new_kw = kw_put(kw, :do, new_body)
+                Zipper.replace(call_zipper, {tag, meta, rest ++ [new_kw]})
+
+              :error ->
+                nil
+            end
+
+          _ ->
+            nil
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  defp kw_upsert(entries, key, node) do
+    if Enum.any?(entries, fn
+         {entry_key, _value} -> kw_key(entry_key) == key
+         _entry -> false
+       end) do
+      kw_put(entries, key, node)
+    else
+      entries ++ [{key, node}]
     end
   end
 
