@@ -22,9 +22,22 @@ defmodule Catalyst.CLI.PluginRuntime do
     |> Enum.uniq_by(& &1.package)
   end
 
+  @doc false
+  def runtime_dependencies(dependencies, opts \\ []) when is_list(dependencies) do
+    catalyst = %Dependency{
+      package: "catalyst",
+      requirement: @catalyst_version,
+      source: Registry.package_source("catalyst", opts)
+    }
+
+    [catalyst | dependencies]
+    |> Enum.uniq_by(& &1.package)
+  end
+
   def run(config_path, working_dir, dependencies)
       when is_binary(config_path) and is_binary(working_dir) and is_list(dependencies) do
     runtime_dir = runtime_dir()
+    dependencies = runtime_dependencies(dependencies)
     File.mkdir_p!(runtime_dir)
 
     try do
@@ -88,8 +101,7 @@ defmodule Catalyst.CLI.PluginRuntime do
 
   defp mix_project(dependencies) do
     deps =
-      [%Dependency{package: "catalyst", requirement: @catalyst_version} | dependencies]
-      |> Enum.uniq_by(& &1.package)
+      dependencies
       |> Enum.map_join(",\n        ", &inspect(dependency_spec(&1)))
 
     """
@@ -161,10 +173,28 @@ defmodule Catalyst.CLI.PluginRuntime do
   end
 
   defp dependency_spec(%Dependency{package: package, source: nil, requirement: requirement}) do
-    {String.to_atom(package), requirement}
+    dependency_spec(package, requirement, [])
   end
 
   defp dependency_spec(%Dependency{package: package, source: source}) do
+    dependency_spec(package, nil, source)
+  end
+
+  defp dependency_spec("catalyst", requirement, source) do
+    opts = Keyword.put(source, :override, true)
+
+    if requirement do
+      {:catalyst, requirement, opts}
+    else
+      {:catalyst, opts}
+    end
+  end
+
+  defp dependency_spec(package, requirement, []) do
+    {String.to_atom(package), requirement}
+  end
+
+  defp dependency_spec(package, nil, source) do
     {String.to_atom(package), source}
   end
 

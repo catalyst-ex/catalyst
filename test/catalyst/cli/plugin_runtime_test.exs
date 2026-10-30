@@ -53,4 +53,18 @@ defmodule Catalyst.CLI.PluginRuntimeTest do
              }
            ]
   end
+
+  test "temporary runtime uses a configured Catalyst source" do
+    catalyst_path = Path.join(System.tmp_dir!(), "catalyst-local")
+
+    assert PluginRuntime.runtime_dependencies([],
+             sources: [catalyst: [path: catalyst_path]]
+           ) == [
+             %PluginRuntime.Dependency{
+               package: "catalyst",
+               requirement: Mix.Project.config()[:version],
+               source: [path: catalyst_path]
+             }
+           ]
+  end
 end
