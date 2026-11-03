@@ -2,6 +2,7 @@ defmodule Catalyst.Execution do
   @moduledoc false
 
   alias Catalyst.Errors.ExecutionError
+  alias Catalyst.Errors.PluginError
 
   defstruct [
     :config,
@@ -42,8 +43,33 @@ defmodule Catalyst.Execution do
 
   def app_name(%__MODULE__{} = execution), do: fetch!(execution, [:app, :name], :missing_app_name)
 
-  def app_module(%__MODULE__{} = execution),
-    do: fetch!(execution, [:app, :module], :missing_app_module)
+  @doc """
+  Returns the application module as an atom.
+
+      Execution.app_module(execution)
+      #=> MyApp
+  """
+  def app_module(%__MODULE__{} = execution) do
+    execution
+    |> fetch!([:app, :module], :missing_app_module)
+    |> then(fn
+      module when is_atom(module) -> module
+      module when is_binary(module) -> Module.concat([module])
+    end)
+  end
+
+  @doc """
+  Returns the application module name as a string.
+
+      Execution.app_module_name(execution)
+      #=> "MyApp"
+  """
+  def app_module_name(%__MODULE__{} = execution) do
+    execution
+    |> app_module()
+    |> Module.split()
+    |> Enum.join(".")
+  end
 
   def otp_app(%__MODULE__{} = execution) do
     case fetch!(execution, [:app, :otp_app], :missing_otp_app) do
@@ -52,11 +78,64 @@ defmodule Catalyst.Execution do
     end
   end
 
+  @doc """
+  Ensures the execution mode is supported by a plugin.
+
+  Accepts one mode or a list of modes and returns `:ok` when the current mode
+  is allowed. Otherwise, it raises `Catalyst.Errors.PluginError` with the
+  plugin, execution mode, and allowed modes in its context.
+
+      Execution.ensure_mode!(execution, :new, __MODULE__)
+      Execution.ensure_mode!(execution, [:new, :existing], __MODULE__)
+  """
+  def ensure_mode!(%__MODULE__{} = execution, allowed_mode, plugin) when is_atom(allowed_mode) do
+    ensure_mode!(execution, [allowed_mode], plugin)
+  end
+
+  def ensure_mode!(%__MODULE__{} = execution, allowed_modes, plugin)
+      when is_list(allowed_modes) do
+    mode = mode(execution)
+
+    if mode in allowed_modes do
+      :ok
+    else
+      raise PluginError.exception(
+              reason: :unsupported_mode,
+              context: %{
+                plugin: plugin,
+                mode: mode,
+                allowed_modes: allowed_modes
+              }
+            )
+    end
+  end
+
   def app_root(%__MODULE__{} = execution) do
     Path.expand(app_path(execution) || ".")
   end
 
-  def resolve_path(%__MODULE__{} = execution, path) do
+  @doc """
+  Resolves a path relative to the application's root.
+
+  Pass simple relative paths directly as strings:
+
+      Execution.resolve_path(execution, "config/runtime.exs")
+
+  Interpolated paths can also be passed directly:
+
+      Execution.resolve_path(execution, "lib/\#{module_path}.ex")
+
+  Pass a list when composing genuinely separate path segments:
+
+      Execution.resolve_path(execution, ["lib", module_path, file_name])
+
+  Absolute paths are returned unchanged.
+  """
+  def resolve_path(%__MODULE__{} = execution, path) when is_list(path) do
+    resolve_path(execution, Path.join(path))
+  end
+
+  def resolve_path(%__MODULE__{} = execution, path) when is_binary(path) do
     if Path.type(path) == :absolute do
       path
     else
@@ -67,7 +146,7 @@ defmodule Catalyst.Execution do
   def mix_file(%__MODULE__{} = execution), do: resolve_path(execution, "mix.exs")
 
   def config_file(%__MODULE__{} = execution, file_name),
-    do: resolve_path(execution, Path.join("config", file_name))
+    do: resolve_path(execution, ["config", file_name])
 
   defp fetch!(%__MODULE__{config: nil}, _path, _reason) do
     raise ExecutionError,

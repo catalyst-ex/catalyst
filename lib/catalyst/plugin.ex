@@ -14,6 +14,7 @@ defmodule Catalyst.Plugin do
       @behaviour Catalyst.Plugin
       # Allows generic usage of Action modules
       alias Catalyst.Actions
+      require Catalyst.Execution
 
       def init(opts, _), do: {:ok, opts}
       def opts_schema, do: []

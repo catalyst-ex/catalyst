@@ -65,6 +65,24 @@ defmodule Mix.Tasks.Catalyst.RegistryTest do
     assert registry["plugins"]["string-name"] == inspect(module)
   end
 
+  test "expands plugin file globs", %{tmp_dir: tmp_dir} do
+    first_module = unique_module("FirstGlobPlugin")
+    second_module = unique_module("SecondGlobPlugin")
+    write_plugin!(tmp_dir, first_module)
+    write_plugin!(tmp_dir, second_module)
+    out_path = Path.join(tmp_dir, "registry.json")
+
+    Registry.run(["--out", out_path, Path.join(tmp_dir, "*.ex")])
+
+    registry = out_path |> File.read!() |> JSON.decode!()
+
+    assert registry["plugins"][Module.split(first_module) |> List.last()] ==
+             inspect(first_module)
+
+    assert registry["plugins"][Module.split(second_module) |> List.last()] ==
+             inspect(second_module)
+  end
+
   test "check passes when registry is equivalent to generated output", %{tmp_dir: tmp_dir} do
     module = unique_module("CheckPassingPlugin")
     file = write_plugin!(tmp_dir, module)

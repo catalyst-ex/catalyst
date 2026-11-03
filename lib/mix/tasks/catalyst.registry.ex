@@ -16,7 +16,7 @@ defmodule Mix.Tasks.Catalyst.Registry do
     end
 
     out_path = Keyword.get(opts, :out, "registry.json")
-    registry = build_registry(files)
+    registry = files |> expand_files() |> build_registry()
 
     if Keyword.get(opts, :check, false) do
       check_registry!(out_path, registry)
@@ -65,6 +65,17 @@ defmodule Mix.Tasks.Catalyst.Registry do
         |> Enum.sort_by(fn {name, _module} -> name end)
         |> Map.new(fn {name, module} -> {name, inspect(module)} end)
     }
+  end
+
+  defp expand_files(files) do
+    files
+    |> Enum.flat_map(fn file ->
+      case Path.wildcard(file) do
+        [] -> [file]
+        matches -> matches
+      end
+    end)
+    |> Enum.uniq()
   end
 
   defp plugins_from_file!(file) do
