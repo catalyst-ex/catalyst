@@ -31,13 +31,12 @@ defmodule Catalyst.Actions.AddConfig do
 
       new_zipper =
         case find_import_config(zipper) do
-          nil -> Sourceror.Zipper.append_child(zipper, new_ast)
+          nil -> append_top_level(zipper, new_ast)
           import_zipper -> Sourceror.Zipper.insert_left(import_zipper, new_ast)
         end
 
       new_source = new_zipper |> Sourceror.Zipper.root() |> Sourceror.to_string()
-      formatted = Code.format_string!(new_source)
-      File.write!(path, formatted)
+      File.write!(path, [Code.format_string!(new_source), "\n"])
     end
   end
 
@@ -57,6 +56,13 @@ defmodule Catalyst.Actions.AddConfig do
       {:import_config, _, _} -> true
       _ -> false
     end)
+  end
+
+  defp append_top_level(zipper, new_ast) do
+    case Sourceror.Zipper.node(zipper) do
+      {:__block__, _, _} -> Sourceror.Zipper.append_child(zipper, new_ast)
+      node -> Sourceror.Zipper.replace(zipper, {:__block__, [], [node, new_ast]})
+    end
   end
 
   defp build_config_ast(app, nil, opts) do
