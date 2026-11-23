@@ -59,8 +59,7 @@ defmodule Catalyst.Actions.AddDependency do
       end
 
     if new_source != source do
-      formatted = Code.format_string!(new_source)
-      File.write!(path, formatted)
+      File.write!(path, [Code.format_string!(new_source), "\n"])
     end
   end
 

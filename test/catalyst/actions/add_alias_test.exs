@@ -35,6 +35,7 @@ defmodule Catalyst.Actions.AddAliasTest do
     mix_exs = Path.join(app_path, "mix.exs")
     mix_source = File.read!(mix_exs)
     assert mix_source =~ ~s(quality: ["format", "credo"])
+    assert String.ends_with?(mix_source, "\n")
   end
 
   test "AddAlias does not duplicate commands under quality when applied twice", %{

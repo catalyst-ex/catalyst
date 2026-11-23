@@ -36,6 +36,7 @@ defmodule Catalyst.Actions.AddDependencyTest do
     assert mix_source =~ ":plug"
     assert mix_source =~ ~s("~> 1.0")
     assert mix_source =~ ~s(only: :dev)
+    assert String.ends_with?(mix_source, "\n")
   end
 
   test "AddDependency does not duplicate dependency when applied twice", %{app_path: app_path} do
