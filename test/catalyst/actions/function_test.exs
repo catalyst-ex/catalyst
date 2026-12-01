@@ -5,7 +5,7 @@ defmodule Catalyst.Actions.FunctionTest do
 
   test "Function action tuple exposes expected keys" do
     {mod, opts} = {Actions.Function, module: Kernel, function: :apply, args: []}
-    expected_keys = [:args, :function, :module] |> Enum.sort()
+    expected_keys = [:args, :function, :module]
     actual_keys = opts |> Keyword.keys() |> Enum.sort()
 
     assert mod == Actions.Function

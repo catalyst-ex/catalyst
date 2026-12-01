@@ -5,7 +5,7 @@ defmodule Catalyst.Actions.DeleteFileTest do
 
   test "DeleteFile action tuple exposes expected keys" do
     {mod, opts} = {Actions.DeleteFile, path: "tmp/to_remove.txt"}
-    expected_keys = [:path] |> Enum.sort()
+    expected_keys = [:path]
     actual_keys = opts |> Keyword.keys() |> Enum.sort()
 
     assert mod == Actions.DeleteFile

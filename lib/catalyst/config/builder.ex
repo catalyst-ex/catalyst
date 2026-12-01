@@ -17,13 +17,12 @@ defmodule Catalyst.Config.Builder do
   def build!(%{} = config) do
     app = Map.get(config, :app, %{})
 
-    %Config{
+    build!(%Config{
       version: Map.get(config, :version),
       mode: Map.get(config, :mode),
       app: to_app_struct(app),
       plugins: Map.get(config, :plugins, [])
-    }
-    |> build!()
+    })
   end
 
   def build!(other) do

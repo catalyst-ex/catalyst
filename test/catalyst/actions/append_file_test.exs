@@ -5,7 +5,7 @@ defmodule Catalyst.Actions.AppendFileTest do
 
   test "AppendFile action tuple exposes expected keys" do
     {mod, opts} = {Actions.AppendFile, path: "README.md", content: ~s(\nNew line)}
-    expected_keys = [:content, :path] |> Enum.sort()
+    expected_keys = [:content, :path]
     actual_keys = opts |> Keyword.keys() |> Enum.sort()
 
     assert mod == Actions.AppendFile

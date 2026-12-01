@@ -8,7 +8,7 @@ defmodule Catalyst.Actions.SystemCommandTest do
       {Actions.SystemCommand,
        cmd: "mix", args: ["test"], env: [{"MIX_ENV", "test"}], cd: "my_app"}
 
-    expected_keys = [:args, :cd, :cmd, :env] |> Enum.sort()
+    expected_keys = [:args, :cd, :cmd, :env]
     actual_keys = opts |> Keyword.keys() |> Enum.sort()
 
     assert mod == Actions.SystemCommand

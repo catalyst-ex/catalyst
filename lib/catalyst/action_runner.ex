@@ -6,13 +6,12 @@ defmodule Catalyst.ActionRunner do
   alias Catalyst.Execution
 
   def run(action_entries, execution) do
-    action_entries
-    |> Enum.reduce({execution, []}, fn %{
-                                         action: action,
-                                         plugin: plugin,
-                                         phase: phase
-                                       },
-                                       {execution_acc, executed_actions} ->
+    Enum.reduce(action_entries, {execution, []}, fn %{
+                                                      action: action,
+                                                      plugin: plugin,
+                                                      phase: phase
+                                                    },
+                                                    {execution_acc, executed_actions} ->
       try do
         result = Executor.run(action, execution_acc)
 

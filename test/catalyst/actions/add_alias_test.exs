@@ -10,7 +10,7 @@ defmodule Catalyst.Actions.AddAliasTest do
 
   test "AddAlias action tuple exposes expected keys" do
     {mod, opts} = {Actions.AddAlias, key: :setup, commands: ["deps.get", "compile"]}
-    expected_keys = [:commands, :key] |> Enum.sort()
+    expected_keys = [:commands, :key]
     actual_keys = opts |> Keyword.keys() |> Enum.sort()
 
     assert mod == Actions.AddAlias

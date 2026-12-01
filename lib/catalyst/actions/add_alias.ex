@@ -108,26 +108,17 @@ defmodule Catalyst.Actions.AddAlias do
           Logger.warning("Alias #{key} already contains requested commands, skipping.")
           list_zipper
         else
-          inner_list_zipper =
-            Sourceror.Zipper.find(val_zipper, fn
-              list when is_list(list) -> true
-              _ -> false
-            end)
-
-          if inner_list_zipper do
-            Enum.reduce(cmds_to_add, inner_list_zipper, fn cmd, z ->
-              Sourceror.Zipper.append_child(z, {:__block__, [], [cmd]})
-            end)
-          else
-            new_list_ast =
-              {:__block__, [],
-               [
-                 [val_ast | Enum.map(cmds_to_add, fn cmd -> {:__block__, [], [cmd]} end)]
-               ]}
-
-            Sourceror.Zipper.replace(val_zipper, new_list_ast)
-          end
+          append_alias_commands(val_zipper, val_ast, cmds_to_add)
         end
+    end
+  end
+
+  defp append_alias_commands(val_zipper, val_ast, cmds_to_add) do
+    commands = Enum.map(cmds_to_add, &{:__block__, [], [&1]})
+
+    case Zipper.find(val_zipper, &is_list/1) do
+      nil -> Zipper.replace(val_zipper, {:__block__, [], [[val_ast | commands]]})
+      list_zipper -> Enum.reduce(commands, list_zipper, &Zipper.append_child(&2, &1))
     end
   end
 

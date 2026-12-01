@@ -7,9 +7,9 @@ defmodule Catalyst.PluginPlanner do
   alias Catalyst.ValidationAction
 
   def collect(plugin_specs, execution) do
-    plugin_specs
-    |> Enum.reduce({execution, [], []}, fn plugin_spec,
-                                           {execution_acc, actions_acc, validations_acc} ->
+    Enum.reduce(plugin_specs, {execution, [], []}, fn plugin_spec,
+                                                      {execution_acc, actions_acc,
+                                                       validations_acc} ->
       {plugin_mod, raw_opts} = normalize_plugin_spec!(plugin_spec)
 
       try do
@@ -62,8 +62,7 @@ defmodule Catalyst.PluginPlanner do
     # validate plugin actions are properly formed and tag them with plugin metadata
     # for later processing in the validation pipeline
     validation_actions =
-      plugin_mod.post_validate(execution, opts)
-      |> Enum.map(fn
+      Enum.map(plugin_mod.post_validate(execution, opts), fn
         %ValidationAction{action: {mod, action_opts}} = validation
         when is_atom(mod) and is_list(action_opts) ->
           Code.ensure_loaded?(mod)

@@ -8,7 +8,7 @@ defmodule Catalyst.Actions.AddDependencyTest do
 
   test "AddDependency action tuple exposes expected keys" do
     {mod, opts} = {Actions.AddDependency, name: :plug, version: "~> 1.0", opts: [only: :dev]}
-    expected_keys = [:name, :opts, :version] |> Enum.sort()
+    expected_keys = [:name, :opts, :version]
     actual_keys = opts |> Keyword.keys() |> Enum.sort()
 
     assert mod == Actions.AddDependency

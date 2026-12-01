@@ -106,8 +106,7 @@ defmodule Mix.Tasks.Catalyst.Registry do
 
   defp plugin_name(module) do
     if function_exported?(module, :name, 0) do
-      module.name()
-      |> normalize_declared_name!(module)
+      normalize_declared_name!(module.name(), module)
     else
       module
       |> Module.split()

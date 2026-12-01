@@ -7,7 +7,7 @@ defmodule Catalyst.Actions.MixTaskTest do
     {mod, opts} =
       {Actions.MixTask, name: "deps.get", args: ["--only", "test"], env: [{"MIX_ENV", "test"}]}
 
-    expected_keys = [:args, :env, :name] |> Enum.sort()
+    expected_keys = [:args, :env, :name]
     actual_keys = opts |> Keyword.keys() |> Enum.sort()
 
     assert mod == Actions.MixTask

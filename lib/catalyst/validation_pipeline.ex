@@ -55,50 +55,52 @@ defmodule Catalyst.ValidationPipeline do
   end
 
   defp execute_validation_actions(validations, execution) do
-    Enum.reduce(validations, {[], execution}, fn validation, {warnings, execution_acc} ->
-      case run_action(validation.action, execution_acc) do
-        {:ok, result} ->
-          action_execution =
-            ActionExecution.new(%{
-              action: validation.action,
-              plugin: nil,
-              plugins: validation.plugins,
-              phase: :post_validate,
-              required: validation.required,
-              status: :ok,
-              result: result,
-              error: nil
-            })
+    {warnings, execution} =
+      Enum.reduce(validations, {[], execution}, fn validation, {warnings, execution_acc} ->
+        case run_action(validation.action, execution_acc) do
+          {:ok, result} ->
+            action_execution =
+              ActionExecution.new(%{
+                action: validation.action,
+                plugin: nil,
+                plugins: validation.plugins,
+                phase: :post_validate,
+                required: validation.required,
+                status: :ok,
+                result: result,
+                error: nil
+              })
 
-          {warnings, Execution.record_action_execution(execution_acc, action_execution)}
+            {warnings, Execution.record_action_execution(execution_acc, action_execution)}
 
-        {:error, reason} ->
-          message = format_validation_failure(validation, reason)
+          {:error, reason} ->
+            message = format_validation_failure(validation, reason)
 
-          action_execution =
-            ActionExecution.new(%{
-              action: validation.action,
-              plugin: nil,
-              plugins: validation.plugins,
-              phase: :post_validate,
-              required: validation.required,
-              status: :error,
-              result: nil,
-              error: Exception.message(reason)
-            })
+            action_execution =
+              ActionExecution.new(%{
+                action: validation.action,
+                plugin: nil,
+                plugins: validation.plugins,
+                phase: :post_validate,
+                required: validation.required,
+                status: :error,
+                result: nil,
+                error: Exception.message(reason)
+              })
 
-          execution_acc = Execution.record_action_execution(execution_acc, action_execution)
+            execution_acc = Execution.record_action_execution(execution_acc, action_execution)
 
-          if validation.required do
-            raise ValidationError,
-              reason: :post_validation_failed,
-              context: %{validation: validation, error: Exception.message(reason)}
-          else
-            {[message | warnings], execution_acc}
-          end
-      end
-    end)
-    |> then(fn {warnings, execution_acc} -> {Enum.reverse(warnings), execution_acc} end)
+            if validation.required do
+              raise ValidationError,
+                reason: :post_validation_failed,
+                context: %{validation: validation, error: Exception.message(reason)}
+            else
+              {[message | warnings], execution_acc}
+            end
+        end
+      end)
+
+    {Enum.reverse(warnings), execution}
   end
 
   defp run_action(action, execution) do

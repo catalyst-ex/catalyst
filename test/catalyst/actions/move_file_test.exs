@@ -5,7 +5,7 @@ defmodule Catalyst.Actions.MoveFileTest do
 
   test "MoveFile action tuple exposes expected keys" do
     {mod, opts} = {Actions.MoveFile, from: "old/path.txt", to: "new/path.txt"}
-    expected_keys = [:from, :to] |> Enum.sort()
+    expected_keys = [:from, :to]
     actual_keys = opts |> Keyword.keys() |> Enum.sort()
 
     assert mod == Actions.MoveFile

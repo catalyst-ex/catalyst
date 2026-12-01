@@ -63,38 +63,42 @@ defmodule Catalyst.Registry do
   end
 
   defp resolve_from_sources(sources, name) do
-    Enum.reduce_while(sources, {:error, :not_found}, fn source, _acc ->
-      case load_source(source) do
-        {:ok, registry} ->
-          case entry_from_registry(registry, lookup_names(name), source) do
-            {:ok, entry} -> {:halt, {:ok, entry}}
-            :error -> {:cont, {:error, :not_found}}
-          end
+    result =
+      Enum.reduce_while(sources, {:error, :not_found}, fn source, _acc ->
+        case load_source(source) do
+          {:ok, registry} ->
+            case entry_from_registry(registry, lookup_names(name), source) do
+              {:ok, entry} -> {:halt, {:ok, entry}}
+              :error -> {:cont, {:error, :not_found}}
+            end
 
-        {:error, reason} ->
-          {:cont, {:error, reason}}
-      end
-    end)
-    |> case do
+          {:error, reason} ->
+            {:cont, {:error, reason}}
+        end
+      end)
+
+    case result do
       {:error, :not_found} -> {:error, {:not_found, name}}
       result -> result
     end
   end
 
   defp resolve_module_from_sources(sources, module) do
-    Enum.reduce_while(sources, {:error, :not_found}, fn source, _acc ->
-      case load_source(source) do
-        {:ok, registry} ->
-          case entry_for_module(registry, module, source) do
-            {:ok, entry} -> {:halt, {:ok, entry}}
-            :error -> {:cont, {:error, :not_found}}
-          end
+    result =
+      Enum.reduce_while(sources, {:error, :not_found}, fn source, _acc ->
+        case load_source(source) do
+          {:ok, registry} ->
+            case entry_for_module(registry, module, source) do
+              {:ok, entry} -> {:halt, {:ok, entry}}
+              :error -> {:cont, {:error, :not_found}}
+            end
 
-        {:error, reason} ->
-          {:cont, {:error, reason}}
-      end
-    end)
-    |> case do
+          {:error, reason} ->
+            {:cont, {:error, reason}}
+        end
+      end)
+
+    case result do
       {:error, :not_found} -> {:error, {:module_not_found, module}}
       result -> result
     end
@@ -115,30 +119,31 @@ defmodule Catalyst.Registry do
   end
 
   defp configured_sources do
-    [Path.expand(".catalyst.exs"), Path.expand("~/.catalyst/config.exs")]
-    |> Enum.reduce({false, []}, fn path, {found?, sources} ->
-      if File.exists?(path) do
-        registries =
-          path
-          |> Code.eval_file()
-          |> elem(0)
-          |> Keyword.get(:registries, [])
-          |> List.wrap()
+    paths = [Path.expand(".catalyst.exs"), Path.expand("~/.catalyst/config.exs")]
 
-        {true, sources ++ registries}
-      else
-        {found?, sources}
-      end
-    end)
-    |> case do
-      {true, sources} -> {:ok, sources}
-      {false, []} -> :error
-    end
+    {found?, sources} =
+      Enum.reduce(paths, {false, []}, fn path, {found?, sources} ->
+        if File.exists?(path) do
+          registries =
+            path
+            |> Code.eval_file()
+            |> elem(0)
+            |> Keyword.get(:registries, [])
+            |> List.wrap()
+
+          {true, sources ++ registries}
+        else
+          {found?, sources}
+        end
+      end)
+
+    if found?, do: {:ok, sources}, else: :error
   end
 
   defp configured_package_sources do
-    [Path.expand("~/.catalyst/config.exs"), Path.expand(".catalyst.exs")]
-    |> Enum.reduce(%{}, fn path, sources ->
+    paths = [Path.expand("~/.catalyst/config.exs"), Path.expand(".catalyst.exs")]
+
+    Enum.reduce(paths, %{}, fn path, sources ->
       if File.exists?(path) do
         configured_sources =
           path
@@ -246,8 +251,7 @@ defmodule Catalyst.Registry do
   defp entry_for_module(_registry, _module, _source), do: :error
 
   defp find_plugin(plugins, names) do
-    names
-    |> Enum.find_value(fn name ->
+    Enum.find_value(names, fn name ->
       case Map.fetch(plugins, name) do
         {:ok, module} -> {name, module}
         :error -> nil
@@ -292,7 +296,6 @@ defmodule Catalyst.Registry do
       |> String.replace("-", "_")
       |> Macro.camelize()
 
-    [normalized_name, camelized_name]
-    |> Enum.uniq()
+    Enum.uniq([normalized_name, camelized_name])
   end
 end

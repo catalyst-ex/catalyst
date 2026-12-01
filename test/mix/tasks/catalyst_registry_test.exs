@@ -76,10 +76,10 @@ defmodule Mix.Tasks.Catalyst.RegistryTest do
 
     registry = out_path |> File.read!() |> JSON.decode!()
 
-    assert registry["plugins"][Module.split(first_module) |> List.last()] ==
+    assert registry["plugins"][List.last(Module.split(first_module))] ==
              inspect(first_module)
 
-    assert registry["plugins"][Module.split(second_module) |> List.last()] ==
+    assert registry["plugins"][List.last(Module.split(second_module))] ==
              inspect(second_module)
   end
 

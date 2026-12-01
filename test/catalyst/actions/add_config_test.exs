@@ -11,7 +11,7 @@ defmodule Catalyst.Actions.AddConfigTest do
       {Actions.AddConfig,
        app: :my_app, module: MyApp.Repo, opts: [url: "ecto://localhost/my_app"]}
 
-    expected_keys = [:app, :module, :opts] |> Enum.sort()
+    expected_keys = [:app, :module, :opts]
     actual_keys = opts |> Keyword.keys() |> Enum.sort()
 
     assert mod == Actions.AddConfig

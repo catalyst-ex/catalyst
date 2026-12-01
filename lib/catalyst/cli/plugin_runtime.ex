@@ -30,8 +30,7 @@ defmodule Catalyst.CLI.PluginRuntime do
       source: Registry.package_source("catalyst", opts)
     }
 
-    [catalyst | dependencies]
-    |> Enum.uniq_by(& &1.package)
+    Enum.uniq_by([catalyst | dependencies], & &1.package)
   end
 
   def run(config_path, working_dir, dependencies)
@@ -100,9 +99,7 @@ defmodule Catalyst.CLI.PluginRuntime do
   end
 
   defp mix_project(dependencies) do
-    deps =
-      dependencies
-      |> Enum.map_join(",\n        ", &inspect(dependency_spec(&1)))
+    deps = Enum.map_join(dependencies, ",\n        ", &inspect(dependency_spec(&1)))
 
     """
     defmodule Catalyst.Runtime.MixProject do
@@ -199,8 +196,7 @@ defmodule Catalyst.CLI.PluginRuntime do
   end
 
   defp dependency_summary(dependencies) do
-    dependencies
-    |> Enum.map_join(", ", fn
+    Enum.map_join(dependencies, ", ", fn
       %Dependency{package: package, source: nil, requirement: requirement} ->
         "#{package} #{requirement}"
 

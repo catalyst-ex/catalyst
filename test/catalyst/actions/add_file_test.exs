@@ -8,7 +8,7 @@ defmodule Catalyst.Actions.AddFileTest do
       {Actions.AddFile,
        path: "lib/example.ex", content: "example content", template_path: "templates/example.eex"}
 
-    expected_keys = [:content, :path, :template_path] |> Enum.sort()
+    expected_keys = [:content, :path, :template_path]
     actual_keys = opts |> Keyword.keys() |> Enum.sort()
 
     assert mod == Actions.AddFile
