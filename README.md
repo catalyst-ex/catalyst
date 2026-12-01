@@ -1,6 +1,18 @@
-# Catalyst
+Catalyst
+========
 
 Catalyst is a dynamic patching system and "meta-framework" for scaffolding production-ready Elixir applications.
+
+
+## Installation
+
+Add the following to your `mix.exs`:
+
+```elixir
+def deps do
+  [{:catalyst, "~> 1.0"}]
+end
+```
 
 ## Goals
 
@@ -61,6 +73,7 @@ Use `--check` in CI to verify the registry is up to date:
 Official plugins live in the sibling `catalyst-plugins` repository.
 The core package owns the engine, action APIs, and plugin behavior; the plugins
 package owns built-in plugin modules and their templates.
+
 
 ## Configuration
 
